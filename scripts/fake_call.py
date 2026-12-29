@@ -1,6 +1,7 @@
 """Stands in for Twilio. Start a line with ! to interrupt the reply."""
 import asyncio
 import json
+import os
 import sys
 
 from twilio.request_validator import RequestValidator
@@ -17,7 +18,9 @@ async def main() -> None:
     headers = {"X-Twilio-Signature": signature}
     number = sys.argv[1] if len(sys.argv) > 1 else "+15550000001"
 
-    async with connect("ws://127.0.0.1:8000/ws", additional_headers=headers, proxy=None) as socket:
+    url = os.getenv("RELAY_URL", "ws://127.0.0.1:8000/ws")
+
+    async with connect(url, additional_headers=headers, proxy=None) as socket:
         setup = {"type": "setup", "callSid": "CA-local", "from": number}
         await socket.send(json.dumps(setup))
         while line := await asyncio.to_thread(input, "you> "):

@@ -36,6 +36,15 @@ class CallerStore:
             return CallerMemory(self, None, None)
         return CallerMemory(self, caller_id, rows[0]["data"] if rows else None)
 
+    async def is_reachable(self) -> bool:
+        try:
+            response = await self._client.get("/callers", params={"select": "id", "limit": 1})
+            response.raise_for_status()
+        except httpx.HTTPError as error:
+            logger.error("Database check failed: %s", error)
+            return False
+        return True
+
     async def put(self, caller_id: str, record: dict) -> None:
         row = {
             "id": caller_id,

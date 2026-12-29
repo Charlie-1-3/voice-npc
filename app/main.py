@@ -1,5 +1,5 @@
 import logging
-
+import os
 from fastapi import FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from twilio.request_validator import RequestValidator
 from twilio.twiml.voice_response import Connect, VoiceResponse
@@ -17,7 +17,7 @@ roster = Roster(require_env("CHARACTERS").split(","))
 for character in roster.characters:
     if character.story:
         load_story(character.story)  # fail at startup, not mid-call
-public_host = require_env("PUBLIC_HOST")
+public_host = os.getenv("RENDER_EXTERNAL_HOSTNAME") or require_env("PUBLIC_HOST")
 validator = RequestValidator(require_env("TWILIO_AUTH_TOKEN"))
 store = CallerStore()
 
@@ -25,7 +25,11 @@ store = CallerStore()
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
-
+@app.api_route("/health/db", methods=["GET", "HEAD"])
+async def database_health() -> dict[str, str]:
+    if not await store.is_reachable():
+        raise HTTPException(status_code=503)
+    return {"status": "ok"}
 
 @app.post("/voice")
 async def voice(request: Request) -> Response:
