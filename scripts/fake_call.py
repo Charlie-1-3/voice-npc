@@ -8,37 +8,48 @@ from websockets.asyncio.client import connect
 
 from app.config import require_env
 
+QUIET_SECONDS = 4
+
 
 async def main() -> None:
     validator = RequestValidator(require_env("TWILIO_AUTH_TOKEN"))
     signature = validator.compute_signature(f"wss://{require_env('PUBLIC_HOST')}/ws", {})
     headers = {"X-Twilio-Signature": signature}
+    number = sys.argv[1] if len(sys.argv) > 1 else "+15550000001"
 
     async with connect("ws://127.0.0.1:8000/ws", additional_headers=headers, proxy=None) as socket:
-        number = sys.argv[1] if len(sys.argv) > 1 else "+15550000001"
         setup = {"type": "setup", "callSid": "CA-local", "from": number}
         await socket.send(json.dumps(setup))
         while line := await asyncio.to_thread(input, "you> "):
-            cut = line.startswith("!")
             prompt = {"type": "prompt", "voicePrompt": line.lstrip("!"), "last": True}
             await socket.send(json.dumps(prompt))
-            heard = ""
-            voice = ""
-            while True:
-                reply = json.loads(await socket.recv())
-                heard += reply["token"]
-                if reply["lang"] != voice:
-                    voice = reply["lang"]
-                    print(f"[{voice}] ", end="")
-                print(reply["token"], end="", flush=True)
-                if cut and not reply["last"]:
-                    interrupt = {"type": "interrupt", "utteranceUntilInterrupt": heard}
-                    await socket.send(json.dumps(interrupt))
-                    await drain(socket)
-                    break
-                if reply["last"]:
-                    break
+            await listen(socket, cut=line.startswith("!"))
+
+
+async def listen(socket, cut: bool) -> None:
+    """Prints every turn of the reply until the server has been quiet for a while."""
+    heard, voice, turn_ended = "", "", False
+    while True:
+        try:
+            timeout = QUIET_SECONDS if turn_ended else 30
+            reply = json.loads(await asyncio.wait_for(socket.recv(), timeout))
+        except TimeoutError:
+            return
+        if reply["token"] and reply["lang"] != voice:
+            voice = reply["lang"]
+            print(f"[{voice}] ", end="")
+        heard += reply["token"]
+        print(reply["token"], end="", flush=True)
+        turn_ended = reply["last"]
+        if turn_ended:
             print()
+            heard, voice = "", ""
+        if cut and reply["token"]:
+            interrupt = {"type": "interrupt", "utteranceUntilInterrupt": heard or reply["token"]}
+            await socket.send(json.dumps(interrupt))
+            await drain(socket)
+            print()
+            return
 
 
 async def drain(socket) -> None:

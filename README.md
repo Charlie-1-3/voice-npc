@@ -1,5 +1,6 @@
 # voice-npc
-
+A multi-character voice universe where people don't just talk to AI: they encounter different
+philosophies, face difficult choices, and shape a journey that remembers them.
 \# The Infinite Paradox
 
 
@@ -17,7 +18,7 @@ A voice-first NPC universe you reach by phone. Built for the Twilio Voice AI Hac
 
 
 \## On a call
-
+- Say "let them debate whether mercy is weakness" to open the Arena, then argue or take a side.
 \- Say a name, or "talk to Aruvan", to switch characters.
 
 \- Say "begin the path" to face dilemmas whose outcomes depend on your earlier choices.

@@ -4,6 +4,7 @@ import re
 from collections.abc import Awaitable, Callable
 from dataclasses import asdict
 
+from app.arena import Arena
 from app.character import Character
 from app.journey import Journey, Turn, with_history
 from app.llm import LLMError, stream_reply
@@ -39,6 +40,8 @@ class Conversation:
         self._met: set[str] = set(record.get("met", []))
         self._current = roster.characters[0]
         self._chosen = False
+        self._arena = Arena(roster, self._say_as)
+        self._in_debate = False
         self._reply: asyncio.Task[None] | None = None
 
     def _new_journeys(self) -> dict[str, Journey]:
@@ -55,10 +58,25 @@ class Conversation:
     async def hear(self, text: str) -> None:
         await self.stop()
         target = self._roster.requested(text)
+        arena = self._arena
+        self._in_debate = False
         if FORGET.fullmatch(text.lower().strip(" .!?")):
+            arena.close()
             self._reply = asyncio.create_task(self._forget())
-        elif target and (target != self._current or not self._chosen):
+        elif arena.active and (side := arena.side_taken(text)):
+            self._current = arena.challenger(side)
+            self._chosen = True
+            self._met.add(self._current.id)
+            self._history.append({"role": "user", "content": text})
+            self._reply = asyncio.create_task(self._judge(text, side))
+        elif target and not arena.opens(text) and (
+            arena.active or target != self._current or not self._chosen
+        ):
+            arena.close()
             self._reply = asyncio.create_task(self._switch(target))
+        elif arena.active or arena.opens(text):
+            self._in_debate = True
+            self._reply = asyncio.create_task(self._debate(text))
         else:
             self._chosen = True
             self._met.add(self._current.id)
@@ -69,6 +87,9 @@ class Conversation:
     async def interrupt(self, heard: str) -> None:
         """Keep only what the caller actually heard of the last reply."""
         await self.stop()
+        if self._in_debate:
+            self._arena.interrupt(heard)
+            return
         if not self._history:
             return
         if self._history[-1]["role"] == "assistant":
@@ -78,7 +99,7 @@ class Conversation:
 
     async def close(self) -> None:
         await self.stop()
-        if self._met:
+        if self._met or self._state.decisions:
             await self._memory.save(self._record())
 
     def _record(self) -> dict:
@@ -104,6 +125,22 @@ class Conversation:
         self._met.add(target.id)
         self._history.append({"role": "assistant", "content": line})
         await self._say(line, last=True)
+
+    async def _debate(self, text: str) -> None:
+        try:
+            await self._arena.handle(text)
+        except LLMError as error:
+            logger.error("%s", error)
+            await self._say(FALLBACK, last=True)
+
+    async def _judge(self, text: str, side: Character) -> None:
+        try:
+            line = await self._arena.verdict(text, side, self._state)
+        except LLMError as error:
+            logger.error("%s", error)
+            await self._say(FALLBACK, last=True)
+            return
+        self._history.append({"role": "assistant", "content": line})
 
     async def _forget(self) -> None:
         erased = await self._memory.forget()
@@ -147,8 +184,11 @@ class Conversation:
             self._history.append({"role": "assistant", "content": spoken.strip()})
 
     async def _say(self, token: str, last: bool = False) -> None:
+        await self._say_as(token, self._current, last)
+
+    async def _say_as(self, token: str, speaker: Character, last: bool) -> None:
         message = {"type": "text", "token": token, "last": last}
-        await self._send({**message, "lang": self._current.voice_language})
+        await self._send({**message, "lang": speaker.voice_language})
 
 
 def _log_failure(task: asyncio.Task[None]) -> None:

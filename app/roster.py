@@ -3,13 +3,14 @@ import re
 from app.character import Character, load_character
 
 OPENING = (
-    "Welcome to the Infinite Paradox, a world of AI characters who remember your number. "
-    "Say forget me to erase that. Veyr seeks power. Aruvan keeps the balance. Who will you face?"
+    "Welcome to the Infinite Paradox, where AI characters remember your number and your "
+    "choices. Say forget me to erase that. Speak to Veyr, who seeks power, or Aruvan, who "
+    "keeps the balance, or say enter the arena."
 )
 WELCOME_BACK = (
-    "Welcome back to the Infinite Paradox. Veyr and Aruvan remember you. Who will you face?"
+    "Welcome back to the Infinite Paradox. Veyr and Aruvan remember you. "
+    "Name one, or say enter the arena."
 )
-
 ASK = (
     r"(?:talk to|talk with|speak to|speak with|switch to|go to|take me to|bring in|bring back|"
     r"let me hear|summon|choose|pick|i'll take|get me|give me)"
