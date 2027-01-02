@@ -52,8 +52,10 @@ VOICES = (
 
 OPENING = ("Welcome to The Choices That Made Me. I'm Starbreaker, an AI. "
            "Talk to me, or press eight to live through the choices that shaped me. "
-           "Say help to meet the others.")
+           "Say help or open my book.")
 HELP = ("One for Starbreaker, ambition. Two for Oathkeeper, duty. Three for Dawnweaver, discovery. "
         "Four for Stormwarden, security. Five for Emberheart, loyalty. Six for Truthseer, fairness. "
         "Nine for Dawnkeeper, hope. Eight starts your speaker's story. Zero flips sides. Seven rehearses. "
-        "Say save my rule followed by one sentence, test my rule, or forget me.")
+        "Say gather to debate, next to switch, or alternate after a story. "
+        "Save my book stores choices and relationship. Say open my book to return, "
+        "save my rule followed by a sentence, test my rule, or forget me.")

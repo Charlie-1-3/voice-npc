@@ -1,5 +1,5 @@
-﻿from dataclasses import dataclass, field
-import re
+from dataclasses import dataclass, field
+from app.speech import interpret
 
 from app.origins import Origin
 
@@ -24,14 +24,10 @@ class Path:
 
     def choose(self, text):
         m = self.origin.memories[len(self.choices)]
-        value = text.lower().strip(" .!?")
-        match = re.match(r"^(?:(?:i choose|i pick|option|choice|number) )?(one|two|first|second|1|2)\b", value)
-        if match:
-            choice = int(match[1] in ("two", "second", "2"))
-        else:
-            choice = next((i for i, opt in enumerate(m.options) if value == opt.lower()), None)
+        choice = interpret(text, m.options)
         if choice is None:
-            return "I missed your choice. Say one or two, or say repeat."
+            return ("You can question the choice. In this memory, which gets closer? "
+                    f"One, {m.options[0]}. Two, {m.options[1]}. Tell me why, or say leave story to discuss it.")
         self.choices.append(choice)
         self.reasons.append(text[:300])
         result = m.effects[choice]
@@ -49,10 +45,22 @@ class Path:
             comparison = "Three times you chose exactly as I did. Were your reasons the same?"
         return f"{result} {comparison} {self.origin.confession} {self.origin.question}"
 
-    def context(self):
-        lines = [self.origin.title, self.origin.confession]
-        for step, pick, words in zip(self.origin.memories, self.choices, self.reasons):
-            lines.append(f"{step.scene} Your own past: {step.options[step.lived]}. "
+    def matches(self):
+        return self.complete and all(p == m.lived for m, p in zip(self.origin.memories, self.choices))
+
+    def branch(self, changed=False):
+        choices = self.choices.copy()
+        if changed:
+            choices[-1] ^= 1
+        return choices
+
+    def context(self, alternate=False, changed=False):
+        lines = [self.origin.title]
+        if not alternate:
+            lines.append(self.origin.confession)
+        for i, (step, pick, words) in enumerate(zip(self.origin.memories, self.choices, self.reasons)):
+            lived = self.branch(changed)[i] if alternate else step.lived
+            lines.append(f"{step.scene} Your own past: {step.options[lived]}. {step.effects[lived]} "
                          f"Caller in fiction: {step.options[pick]}. {step.effects[pick]} "
                          f"Caller utterance: {words!r}")
         return "\n".join(lines)

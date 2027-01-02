@@ -15,8 +15,8 @@ def _client() -> AsyncOpenAI:
     return AsyncOpenAI(
         api_key=require_env("LLM_API_KEY"),
         base_url=require_env("LLM_BASE_URL"),
-        timeout=15,
-        max_retries=1,
+        timeout=4.8,
+        max_retries=0,
     )
 
 

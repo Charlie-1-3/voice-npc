@@ -1,4 +1,4 @@
-﻿"""Each memory has two possible consequences. The teller lived one of them."""
+"""Each memory has two possible consequences. The teller lived one of them."""
 from dataclasses import dataclass
 
 
@@ -48,8 +48,8 @@ ORIGINS = {
                 "You hear the last note from outside. Your daughter stops saving you a seat."), 1),
         Memory("The mill offers a paid boatman if you give up the family boat. Your father's initials are carved into the tiller. The worker asks if she'll still get home.",
                ("Hand over the boat", "Row every night yourself"),
-               ("The new boatman arrives on time. Your daughter teaches you the song you missed.",
-                "No crossing is missed. Your daughter learns to come home without looking for you."), 0),
+               ("The new boatman arrives on time. Your daughter teaches you the song by the river.",
+                "From then on, no crossing is missed. Your daughter learns to come home without looking for you."), 0),
     ), "I promised my father, missed the solo, then gave away his boat. For years I thought a promise had to hurt me to count. My daughter paid for that belief.",
        "Which part of a promise could someone else carry?",
        ("You can still feel your father squeezing your hand when you said yes.",
@@ -114,13 +114,13 @@ ORIGINS = {
                ("Keep the result", "Restart with a flag"),
                ("The winner keeps her time. The deaf runner never returns.",
                 "Everyone sees the flag. The first winner loses the rerun and appeals."), 1),
-        Memory("The appeal board offers you a permanent seat if you hide the first result. Publishing both times could end your career.",
-               ("Publish both times", "Take the seat and change future rules"),
+        Memory("A runner files a formal complaint. The appeal board offers you a permanent seat if you hide the runner's appeal. Publishing both records could end your career.",
+               ("Publish both records", "Take the seat and change future rules"),
                ("You lose your whistle. Next year the runners write the starting rules together.",
-                "Every race now starts with a flag. The first winner is still waiting for an answer."), 0),
-    ), "I ruled against my sister, restarted the race, and published both times. The hardest call was admitting that a rule I enforced had shut someone out.",
+                "Every race now starts with a flag. The runner is still waiting for an answer."), 0),
+    ), "I ruled against my sister, restarted the race, and published both records. The hardest call was admitting that a rule I enforced had shut someone out.",
        "When would you change a rule you had already enforced?",
-       ("Your sister breaks her silence to ask why the public cannot see both times.",
+       ("Your sister breaks her silence to ask why the public cannot see both records.",
         "Your sister quietly reminds you that you once hid a result for her.")),
     "Dawnkeeper": Origin("The Light That Remained", (
         Memory("Every morning before school, you paint a sunrise on a paper lantern. Your best friend paints one on a dare and wins the festival. A judge holds yours up. The crowd laughs at your crooked sun.",

@@ -27,7 +27,7 @@ TRY A STORY WITHOUT ANY KEYS
   Audio on uses your browser's voices. Mic takes one utterance at a time.
   Browser speech recognition may use an online service. If Mic is greyed
   out or permission is denied, type or use the buttons.
-  Redial resets stories. Saved rules survive redial in this tab only.
+  Redial resets stories. Saved books and rules survive redial in this tab only.
   Refreshing or closing the tab clears the local session.
 
 ENABLE LIVE AI CONVERSATION
@@ -44,10 +44,10 @@ TERMINAL ALTERNATIVE AND TESTS
   Run these from the repository root instead of starting the server.
   Windows:
     .\.venv\Scripts\python.exe -m scripts.fake_call
-    .\.venv\Scripts\python.exe -m unittest -v test_call test_stories
+    .\.venv\Scripts\python.exe -m unittest discover -v
   Mac or Linux:
     .venv/bin/python -m scripts.fake_call
-    .venv/bin/python -m unittest -v test_call test_stories
+    .venv/bin/python -m unittest discover -v
   Type /call to redial or /exit to quit the simulator.
 
 CONTROLS
@@ -57,7 +57,12 @@ CONTROLS
   Speak freely for direct conversation. Type 8 or say "story" for an origin.
   In a story use 1 or 2, or say "two because ..." to explain yourself.
   9 repeats the scene. 0 pauses. 8 resumes. Say "restart story" to reset.
-  After the ending, ask why the character chose differently.
+  After the ending say "alternate". Say "change the ending" to flip the
+  last choice, or "original" to return. Say "gather", ask a question,
+  then say "next" for the other speaker or "end gathering" to finish.
+  "Save my book" stores progress and relationship counters. Redial and
+  say "open my book" to resume. Save again after later changes.
+  See DEMO.md for the recording plan and optional live model test.
   Outside a story, 0 switches sides, 7 rehearses, * lists commands.
   Say "end rehearsal", "save my rule" followed by a sentence,
   "test my rule", or "forget me".

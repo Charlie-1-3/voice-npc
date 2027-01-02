@@ -1,4 +1,4 @@
-﻿"""Loopback-only browser demo. No database or telephony credentials required."""
+"""Loopback-only browser demo. No database or telephony credentials required."""
 from pathlib import Path
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
@@ -25,13 +25,16 @@ async def connect(ws: WebSocket):
         return
     await ws.accept()
     store = LocalStore()
+    generation = 0
 
     async def send(message):
         path = call.paths.get(call.index)
         options = []
         if call.in_story:
             options = path.origin.memories[len(path.choices)].options
-        await ws.send_json(dict(message, speaker=call.voice.name, options=options))
+        await ws.send_json(dict(message, speaker=call.label, options=options,
+                                generation=generation, gathering=bool(call.gathering),
+                                complete=bool(path and path.complete), alternate=call.alternate))
 
     call = Conversation(send, CallerMemory(store, "local", None))
     await ws.send_json({"roster": [[v.name, ORIGINS[v.name].title] for v in VOICES]})
@@ -41,6 +44,8 @@ async def connect(ws: WebSocket):
             text = (await ws.receive_text()).strip()[:1500]
             if not text:
                 continue
+            await call.stop()
+            generation += 1
             if text == "/call":
                 await call.close()
                 call = Conversation(send, CallerMemory(store, "local", store.record))

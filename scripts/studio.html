@@ -20,15 +20,18 @@ form{margin:14px 0}input{min-width:120px;flex:1}.gold{background:#e4c48e;color:#
 <article><small id="status">Connecting…</small><h2 id="name"></h2>
 <div id="log" role="log"></div><div class="row" id="actions"></div>
 <form class="row"><input aria-label="Your message" placeholder="Speak your mind…" maxlength="1500" required autocomplete="off"><button type="button" id="mic">Mic</button><button class="gold">Send</button></form>
-<footer id="hint">Enable audio before choosing a story. Mic uses browser speech recognition. Typed input works without a microphone.</footer>
+<div class="row" id="book"></div><footer id="hint">Enable audio before choosing a story. Mic uses browser speech recognition. Typed input works without a microphone.</footer>
 </article></section></main>
 <script>
 const el=s=>document.querySelector(s), ws=new WebSocket('ws://'+location.host+'/call')
-let current, audio=false, roster=[], last='', lang=''
+let generation=0, pendingSpeech='', started=0, current, audio=false, roster=[], last='', lang=''
 const synth=window.speechSynthesis
 function speak(text){
  if(!audio||!synth)return
  const u=new SpeechSynthesisUtterance(text)
+ u.rate=({'en-US':1.04,'en-IN':.94,'en-AU':1.08,'en-GB':.93,'en-ZA':.91})[lang]||1
+ const turn=generation
+ u.onstart=()=>{if(turn===generation&&started){el('#hint').textContent='Input to browser speech · '+Math.round(performance.now()-started)+' ms';started=0}}
  u.lang=lang; u.voice=synth.getVoices().find(v=>v.lang===lang)||null
  synth.speak(u)
 }
@@ -39,6 +42,8 @@ function line(who,me=false){
 }
 function send(text,label=text){
  if(ws.readyState!==1||!text.trim())return
+ if(current||synth?.speaking){ws.send('/interrupt');generation++}
+ generation++;started=performance.now();pendingSpeech=''
  synth?.cancel();current=null
  if(text==='/call')el('#log').replaceChildren()
  else line('You',true).append(label)
@@ -57,13 +62,19 @@ ws.onmessage=e=>{
    b.innerHTML='<strong></strong><span></span>';b.firstChild.textContent=name;b.lastChild.textContent=title
   });return
  }
+ if(m.generation!==generation)return
  if(!current){current=line(m.speaker);last=''}
  current.append(m.token);last+=m.token;lang=m.lang
  el('#name').textContent=m.speaker
- document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('active',roster[i][0]===m.speaker))
+ document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('active',roster[i][0]===m.speaker.replace(/^Alternate /,'')))
  el('#log').scrollTop=el('#log').scrollHeight
+ pendingSpeech+=m.token
+ if(m.last||/[.!?]\s*$/.test(pendingSpeech)){
+  if(pendingSpeech.trim())speak(pendingSpeech)
+  pendingSpeech=''
+ }
  if(!m.last)return
- current=null;speak(last)
+ current=null
  const a=el('#actions');a.replaceChildren()
  el('#status').textContent=m.options.length?'Origin story':'On the line'
  if(m.options.length){
@@ -71,9 +82,16 @@ ws.onmessage=e=>{
   button(a,'Repeat','9');button(a,'Leave story','0')
  }else{
   button(a,'Live my story','8').className='gold';button(a,'Other side','0')
+  if(m.complete)button(a,m.alternate?'Original':'Alternate',m.alternate?'original':'alternate')
+  if(m.complete&&!m.gathering)button(a,'Change the ending','change the ending')
+  if(m.gathering){button(a,'Next voice','next');button(a,'End gathering','end gathering')}
+  else button(a,'Gather','gather')
   button(a,'Rehearse','7');button(a,'Help','*')
  }
 }
+button(el('#book'),'Save choices & relationship','save my book')
+button(el('#book'),'Open my book','open my book')
+button(el('#book'),'Forget me','forget me')
 ws.onclose=()=>el('#status').textContent='Disconnected · refresh to reconnect'
 el('form').onsubmit=e=>{e.preventDefault();send(el('input').value);el('input').value=''}
 el('[data-send]').onclick=()=>send('/call')
@@ -86,6 +104,7 @@ if(Recognition){
  r.onresult=e=>send(e.results[0][0].transcript)
  r.onerror=()=>el('#hint').textContent='Mic unavailable. Check browser permissions or type instead.'
  r.onend=()=>{el('#mic').disabled=false;el('#mic').textContent='Mic'}
- el('#mic').onclick=()=>{synth?.cancel();if(current)ws.send('/interrupt');r.start();el('#mic').disabled=true;el('#mic').textContent='Listening…'}
+ el('#mic').onclick=()=>{if(current||synth?.speaking){generation++;ws.send('/interrupt');current=null;pendingSpeech=''}
+ synth?.cancel();r.start();el('#mic').disabled=true;el('#mic').textContent='Listening…'}
 }
 </script></html>
