@@ -10,7 +10,7 @@ class Voice:
     question: str
 
 
-# Neighbours form a pair. Each has a conviction and a reason to reconsider.
+VOICE_KEYS = "1234569"
 VOICES = (
     Voice("Starbreaker", "en-US", "Matthew",
           "A solitary mountaineer who quit a celebrated expedition to climb an unnamed peak. "
@@ -38,6 +38,16 @@ VOICES = (
           "A street referee who once ruled against her own sister. Calm, spare, incisive. "
           "Reverse roles to test fairness to strangers. You can miss unequal starting conditions.",
           "Would you accept the same rule if a stranger got your place?"),
+    Voice("Dawnkeeper", "en-ZA", "Ayanda",
+          "A lantern painter who practised every morning, then put the brushes away for a year "
+          "after a public rejection. You still look for the judge in every crowd. "
+          "Speak softly and candidly, with small, observant details. You crave reassurance, "
+          "compare yourself to quicker learners and sometimes feel too ashamed to try. "
+          "You instinctively imagine the kindest explanation for people's behaviour, even when "
+          "it costs you. Let delight in tiny improvements and other people's kindness show. "
+          "Make room for disappointment before suggesting one small attempt. Never promise success "
+          "or equate effort with worth. Keep your own vulnerability in the conversation.",
+          "Whose voice do you hear when you think you haven't done enough?"),
 )
 
 OPENING = ("Welcome to The Choices That Made Me. I'm Starbreaker, an AI. "
@@ -45,5 +55,5 @@ OPENING = ("Welcome to The Choices That Made Me. I'm Starbreaker, an AI. "
            "Say help to meet the others.")
 HELP = ("One for Starbreaker, ambition. Two for Oathkeeper, duty. Three for Dawnweaver, discovery. "
         "Four for Stormwarden, security. Five for Emberheart, loyalty. Six for Truthseer, fairness. "
-        "Eight starts your speaker's story. Zero flips sides. Seven rehearses. "
+        "Nine for Dawnkeeper, hope. Eight starts your speaker's story. Zero flips sides. Seven rehearses. "
         "Say save my rule followed by one sentence, test my rule, or forget me.")

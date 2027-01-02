@@ -83,4 +83,5 @@ class Calls(unittest.IsolatedAsyncioTestCase):
         relay = ElementTree.fromstring((await voice(req)).body).find("./Connect/ConversationRelay")
         self.assertEqual(relay.get("dtmfDetection"), "true")
         self.assertEqual(relay.get("reportInputDuringAgentSpeech"), "any")
-        self.assertEqual(len(relay.findall("Language")), 6)
+        self.assertEqual(len(relay.findall("Language")), 7)
+        self.assertEqual(relay.find("Language[@code='en-ZA']").get("voice"), "Ayanda-Neural")

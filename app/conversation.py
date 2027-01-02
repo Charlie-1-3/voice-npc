@@ -8,7 +8,7 @@ from app.llm import LLMError, stream_reply
 from app.config import ConfigError
 from app.origins import ORIGINS
 from app.story import GUIDE, Path
-from app.roster import HELP, VOICES
+from app.roster import HELP, VOICES, VOICE_KEYS
 
 logger = logging.getLogger("uvicorn.error")
 KEYS = {"other side": "0", "the other side": "0", "switch sides": "0",
@@ -28,6 +28,7 @@ class Conversation:
         self.send = send
         self.memory = memory
         self.index = 0
+        self.return_to_dawnkeeper = False
         self.paths = {}
         self.in_story = False
         self.history = []
@@ -103,9 +104,17 @@ class Conversation:
                            "then say your first line. Say end rehearsal to come back.")
             return
         if digit == "0":
-            self.index ^= 1
-        elif digit in tuple("123456"):
-            self.index = int(digit) - 1
+            if self.voice.name == "Dawnkeeper":
+                self.index = 0
+                self.return_to_dawnkeeper = True
+            elif self.return_to_dawnkeeper:
+                self.index = VOICE_KEYS.index("9")
+                self.return_to_dawnkeeper = False
+            else:
+                self.index ^= 1
+        elif digit in tuple(VOICE_KEYS):
+            self.index = VOICE_KEYS.index(digit)
+            self.return_to_dawnkeeper = False
         else:
             await self.say(HELP)
             return
@@ -138,9 +147,10 @@ class Conversation:
             spoken = cmd.replace(" ", "").replace("-", "")
             if spoken in (name, "talkto" + name, "speakto" + name):
                 self.in_story = False
-                return await self.key(str(i + 1))
+                return await self.key(VOICE_KEYS[i])
             if spoken in (name + "story", name + "'sstory", name + "sstory", "storyof" + name):
                 self.index = i
+                self.return_to_dawnkeeper = False
                 return await self.story()
         if self.in_story:
             if cmd in ("leave story", "stop story", "exit story", "pause story", "talk", "direct conversation"):

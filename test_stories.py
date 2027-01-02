@@ -59,6 +59,25 @@ class StoryCalls(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(c.paths)
         self.assertFalse(c.in_story)
 
+    async def test_dawnkeeper(self):
+        c = self.c
+        await c.hear("Dawn Keeper")
+        self.assertEqual(c.voice.name, "Dawnkeeper")
+        for expected in ("Starbreaker", "Dawnkeeper"):
+            await c.key("0")
+            self.assertEqual(c.voice.name, expected)
+        await c.key("9")
+        await c.key("8")
+        await c.key("9")
+        self.assertIn("crooked sun", self.send.call_args.args[0]["token"])
+        for digit in "121":
+            await c.key(digit)
+        self.assertIn("judge approved", self.send.call_args.args[0]["token"])
+        self.assertFalse(c.in_story)
+        await c.key("1")
+        await c.key("0")
+        self.assertEqual(c.voice.name, "Oathkeeper")
+
     async def test_reflection(self):
         c = self.c
         await c.key("8")
@@ -82,7 +101,7 @@ class Studio(unittest.TestCase):
         with TestClient(app) as client:
             self.assertIn("The Choices That Made Me", client.get("/").text)
             with client.websocket_connect("/call", headers={"origin": "http://127.0.0.1:8000"}) as ws:
-                self.assertEqual(len(ws.receive_json()["roster"]), 6)
+                self.assertEqual(len(ws.receive_json()["roster"]), 7)
                 ws.receive_json()
                 for key, count in [("2", 0), ("8", 2), ("1", 2), ("0", 0),
                                    ("8", 2), ("2", 2), ("1", 0)]:

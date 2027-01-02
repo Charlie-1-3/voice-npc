@@ -53,6 +53,7 @@ TERMINAL ALTERNATIVE AND TESTS
 CONTROLS
   1 Starbreaker    2 Oathkeeper     3 Dawnweaver
   4 Stormwarden    5 Emberheart     6 Truthseer
+  9 Dawnkeeper (outside a story). Press 0 to compare with Starbreaker.
   Speak freely for direct conversation. Type 8 or say "story" for an origin.
   In a story use 1 or 2, or say "two because ..." to explain yourself.
   9 repeats the scene. 0 pauses. 8 resumes. Say "restart story" to reset.

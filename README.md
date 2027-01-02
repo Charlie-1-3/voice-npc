@@ -26,14 +26,17 @@ Use 1 or 2 in a story, 9 to repeat and 0 to pause. Progress lasts for the call. 
 | 4 | Stormwarden, shipwright | Security for dependants |
 | 5 | Emberheart, kitchen keeper | Loyalty to your people |
 | 6 | Truthseer, referee | Fairness to strangers |
+| 9 | Dawnkeeper, lantern painter | Hope through self-doubt |
 
-Say a name or press a key. Zero or “other side” swaps within each pair. Each arrival has a scripted question. Answer it and the new voice uses the shared conversation. Star or “help” lists controls.
+**Dawnkeeper ? The Light That Remained** ? A judge's remark silences a diligent painter for a year. A child sees something in the painting that the judge missed. Would you pick up the brush again in front of the same crowd? Press **9**, then **8** to play. Afterward, try asking ?Did you still want the judge to like it??
+
+Say a name or press a key. Zero or “other side” swaps within each pair. From Dawnkeeper, zero brings in Starbreaker and a second zero brings Dawnkeeper back. Each arrival has a scripted question. Answer it and the new voice uses the shared conversation. Star or “help” lists controls.
 
 Seven or “rehearse” starts an imagined conversation. Identify the other person and speak to them. Say “end rehearsal” for feedback. “Save my rule” followed by a sentence replaces your saved record. “Test my rule” asks for a counterexample. “Forget me” deletes the record.
 
 ## Why this design
 
-[Schwartz’s values research](https://scholarworks.gvsu.edu/orpc/vol2/iss1/11/) describes compatible and competing motives. These six fictional perspectives are design choices. A caller can value achievement and benevolence simultaneously. Loyalty versus impartiality explores tension within caring itself. No personality score is inferred.
+[Schwartz’s values research](https://scholarworks.gvsu.edu/orpc/vol2/iss1/11/) describes compatible and competing motives. These seven fictional perspectives are design choices. A caller can value achievement and benevolence simultaneously. Loyalty versus impartiality explores tension within caring itself. No personality score is inferred.
 
 ## Try Oathkeeper?s story
 
