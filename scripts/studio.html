@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Choices That Made Me · Local studio</title>
+<style>
+*{box-sizing:border-box}body{background:radial-gradient(ellipse at top left,#233431,transparent 60%),#101819;color:#faf1db;font:16px/1.55 system-ui;margin:0}
+main{max-width:1120px;margin:auto;padding:4vh 4vw}header,.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header{justify-content:space-between}
+h1,h2,p{margin:0}h1,h2{font:normal clamp(32px,5vw,62px) Georgia}h2{font-size:34px}
+small,b{color:#d9b77c;letter-spacing:.13em;text-transform:uppercase;font:600 11px system-ui;letter-spacing:.13em}
+section{display:grid;grid-template-columns:30% 1fr;gap:4%;margin-top:32px}button,input{font:inherit;color:inherit;border:1px solid #475653;background:#182424;border-radius:9px;padding:10px 14px}
+button{cursor:pointer;font-size:14px}button:hover,button:focus-visible,.active{border-color:#e1ba76;color:#ffe2ac;background:#303b34}
+nav button{display:block;text-align:left;width:100%;margin:8px 0}nav strong{display:block;font:22px Georgia}nav span,footer{color:#b4c0b8;font-size:13px}
+article{min-width:0}#log{height:44vh;overflow:auto;margin:16px 0;border-block:1px solid #43504d;padding:14px 0;scrollbar-width:thin}
+p{margin-bottom:18px;max-width:92%;white-space:pre-wrap;overflow-wrap:anywhere}p.me{margin-left:auto;text-align:right;color:#b8d6cc}b{display:block;margin-bottom:5px}
+form{margin:14px 0}input{min-width:120px;flex:1}.gold{background:#e4c48e;color:#17211f}footer{margin-top:20px}
+@media(max-width:740px){section{display:block}nav{display:flex;gap:8px;overflow:auto;margin-bottom:18px}nav button{min-width:165px}nav strong{font-size:18px}#log{height:35vh}}
+</style>
+<main><header><div><small>✧ &nbsp; Local voice studio</small><h1>The Choices That Made Me</h1><div>Talk to a character or live through the choices that shaped them.</div></div>
+<div class="row"><button id="sound">Audio off</button><button data-send="/call">Redial</button></div></header>
+<section><aside><small>Choose a voice</small><nav></nav></aside>
+<article><small id="status">Connecting…</small><h2 id="name"></h2>
+<div id="log" role="log"></div><div class="row" id="actions"></div>
+<form class="row"><input aria-label="Your message" placeholder="Speak your mind…" maxlength="1500" required autocomplete="off"><button type="button" id="mic">Mic</button><button class="gold">Send</button></form>
+<footer id="hint">Enable audio before choosing a story. Mic uses browser speech recognition. Typed input works without a microphone.</footer>
+</article></section></main>
+<script>
+const el=s=>document.querySelector(s), ws=new WebSocket('ws://'+location.host+'/call')
+let current, audio=false, roster=[], last='', lang=''
+const synth=window.speechSynthesis
+function speak(text){
+ if(!audio||!synth)return
+ const u=new SpeechSynthesisUtterance(text)
+ u.lang=lang; u.voice=synth.getVoices().find(v=>v.lang===lang)||null
+ synth.speak(u)
+}
+function line(who,me=false){
+ const p=document.createElement('p'), b=document.createElement('b')
+ b.textContent=who;p.append(b);if(me)p.className='me'
+ el('#log').append(p);return p
+}
+function send(text,label=text){
+ if(ws.readyState!==1||!text.trim())return
+ synth?.cancel();current=null
+ if(text==='/call')el('#log').replaceChildren()
+ else line('You',true).append(label)
+ ws.send(text);el('#log').scrollTop=el('#log').scrollHeight
+}
+function button(parent,label,value){
+ const btn=document.createElement('button');btn.textContent=label
+ btn.onclick=()=>send(value,label);parent.append(btn);return btn
+}
+ws.onmessage=e=>{
+ const m=JSON.parse(e.data)
+ if(m.roster){
+  roster=m.roster
+  roster.forEach(([name,title])=>{
+   const b=button(el('nav'),name,name)
+   b.innerHTML='<strong></strong><span></span>';b.firstChild.textContent=name;b.lastChild.textContent=title
+  });return
+ }
+ if(!current){current=line(m.speaker);last=''}
+ current.append(m.token);last+=m.token;lang=m.lang
+ el('#name').textContent=m.speaker
+ document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('active',roster[i][0]===m.speaker))
+ el('#log').scrollTop=el('#log').scrollHeight
+ if(!m.last)return
+ current=null;speak(last)
+ const a=el('#actions');a.replaceChildren()
+ el('#status').textContent=m.options.length?'Origin story':'On the line'
+ if(m.options.length){
+  m.options.forEach((o,i)=>button(a,o,String(i+1)).className='gold')
+  button(a,'Repeat','9');button(a,'Leave story','0')
+ }else{
+  button(a,'Live my story','8').className='gold';button(a,'Other side','0')
+  button(a,'Rehearse','7');button(a,'Help','*')
+ }
+}
+ws.onclose=()=>el('#status').textContent='Disconnected · refresh to reconnect'
+el('form').onsubmit=e=>{e.preventDefault();send(el('input').value);el('input').value=''}
+el('[data-send]').onclick=()=>send('/call')
+el('#sound').disabled=!synth
+el('#sound').onclick=()=>{audio=!audio;synth.cancel();el('#sound').textContent=audio?'Audio on':'Audio off';if(audio)speak(last)}
+const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition
+el('#mic').disabled=!Recognition
+if(Recognition){
+ const r=new Recognition();r.lang='en-US'
+ r.onresult=e=>send(e.results[0][0].transcript)
+ r.onerror=()=>el('#hint').textContent='Mic unavailable. Check browser permissions or type instead.'
+ r.onend=()=>{el('#mic').disabled=false;el('#mic').textContent='Mic'}
+ el('#mic').onclick=()=>{synth?.cancel();if(current)ws.send('/interrupt');r.start();el('#mic').disabled=true;el('#mic').textContent='Listening…'}
+}
+</script></html>

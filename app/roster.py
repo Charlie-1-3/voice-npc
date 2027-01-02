@@ -1,33 +1,49 @@
-import re
+from dataclasses import dataclass
 
-from app.character import Character, load_character
 
-OPENING = (
-    "Welcome to the Infinite Paradox, where AI characters remember your number and your "
-    "choices. Say forget me to erase that. Speak to Veyr, who seeks power, or Aruvan, who "
-    "keeps the balance, or say enter the arena."
+@dataclass(frozen=True)
+class Voice:
+    name: str
+    language: str
+    actor: str
+    creed: str
+    question: str
+
+
+# Neighbours form a pair. Each has a conviction and a reason to reconsider.
+VOICES = (
+    Voice("Starbreaker", "en-US", "Matthew",
+          "A solitary mountaineer who quit a celebrated expedition to climb an unnamed peak. "
+          "Cold, economical, patient. Strip away applause and shame. Pursue mastery for decades. "
+          "You once mistook needing nobody for freedom. In a conflict defend pursuing the rare opportunity. Ask how to repay any debt.",
+          "If nobody ever found out you succeeded, would you still want it?"),
+    Voice("Oathkeeper", "en-IN", "Kajal",
+          "A ferry captain who kept the last crossing running for one night worker. "
+          "Speak gently and precisely. Honour a freely given promise even at personal cost. "
+          "You once made your family pay for your generosity. Defend keeping explicit promises until the other party releases you.",
+          "Who planned their life around a promise you actually made?"),
+    Voice("Dawnweaver", "en-AU", "Olivia",
+          "An inventor who opens the workshop to strangers. Quick, playful, impatient with permission. "
+          "Trade certainty for a small experiment. You sometimes leave others to clean up.",
+          "What could you try by Friday without asking anyone to believe in you?"),
+    Voice("Stormwarden", "en-GB", "Brian",
+          "A shipwright who insists on a second lifeboat. Dry humour, concrete numbers. "
+          "Protect the downside and those who depend on you. You once waited through a perfect tide.",
+          "If this fails, who else goes down with you?"),
+    Voice("Emberheart", "en-IE", "Niamh",
+          "A keeper of a crowded kitchen. Warm, intimate, specific. Give special weight to belonging "
+          "and the people who showed up. You have covered for a friend who owed someone an apology.",
+          "Who would notice your empty chair first?"),
+    Voice("Truthseer", "en-NZ", "Aria",
+          "A street referee who once ruled against her own sister. Calm, spare, incisive. "
+          "Reverse roles to test fairness to strangers. You can miss unequal starting conditions.",
+          "Would you accept the same rule if a stranger got your place?"),
 )
-WELCOME_BACK = (
-    "Welcome back to the Infinite Paradox. Veyr and Aruvan remember you. "
-    "Name one, or say enter the arena."
-)
-ASK = (
-    r"(?:talk to|talk with|speak to|speak with|switch to|go to|take me to|bring in|bring back|"
-    r"let me hear|summon|choose|pick|i'll take|get me|give me)"
-)
 
-
-class Roster:
-    def __init__(self, character_ids: list[str]) -> None:
-        self.characters = [load_character(i.strip()) for i in character_ids]
-
-    def requested(self, text: str) -> Character | None:
-        """A name counts as a request only after an asking phrase or on its own."""
-        said = text.lower().strip(" .!?")
-        for character in self.characters:
-            names = "|".join(map(re.escape, character.aliases))
-            asked = re.search(rf"\b{ASK}\s+(?:the )?(?:{names})\b", said)
-            alone = re.fullmatch(rf"(?:the )?(?:{names})(?:,? please)?", said)
-            if asked or alone:
-                return character
-        return None
+OPENING = ("Welcome to The Choices That Made Me. I'm Starbreaker, an AI. "
+           "Talk to me, or press eight to live through the choices that shaped me. "
+           "Say help to meet the others.")
+HELP = ("One for Starbreaker, ambition. Two for Oathkeeper, duty. Three for Dawnweaver, discovery. "
+        "Four for Stormwarden, security. Five for Emberheart, loyalty. Six for Truthseer, fairness. "
+        "Eight starts your speaker's story. Zero flips sides. Seven rehearses. "
+        "Say save my rule followed by one sentence, test my rule, or forget me.")

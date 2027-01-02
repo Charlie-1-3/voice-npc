@@ -1,74 +1,58 @@
-import tomllib
-from dataclasses import dataclass, field
-from pathlib import Path
+﻿from dataclasses import dataclass, field
+import re
 
-STORIES_DIR = Path(__file__).resolve().parent.parent / "stories"
+from app.origins import Origin
 
-
-class StoryError(RuntimeError):
-    pass
-
-
-@dataclass(frozen=True)
-class Choice:
-    id: str
-    label: str
-    effects: dict[str, int]
-    sets: list[str] = field(default_factory=list)
-
-
-@dataclass(frozen=True)
-class Scene:
-    id: str
-    text: str
-    choices: list[Choice]
-    requires: list[str] = field(default_factory=list)
-    forbids: list[str] = field(default_factory=list)
+GUIDE = ("Choose one or two. You can add why. Say repeat, restart story, "
+         "or leave story to talk. Eight resumes a paused story.")
 
 
 @dataclass
-class PathState:
-    traits: dict[str, int] = field(default_factory=dict)
-    flags: list[str] = field(default_factory=list)
-    decisions: dict[str, str] = field(default_factory=dict)
+class Path:
+    origin: Origin
+    choices: list[int] = field(default_factory=list)
+    reasons: list[str] = field(default_factory=list)
 
+    @property
+    def complete(self):
+        return len(self.choices) == len(self.origin.memories)
 
-@dataclass(frozen=True)
-class Story:
-    titles: dict[str, str]
-    scenes: list[Scene]
+    def scene(self):
+        m = self.origin.memories[len(self.choices)]
+        echo = self.origin.echoes[self.choices[0]] + " " if len(self.choices) == 2 else ""
+        return f"{m.scene} {echo}One. {m.options[0]}. Two. {m.options[1]}."
 
-    def next_scene(self, state: PathState) -> Scene | None:
-        flags = set(state.flags)
-        return next(
-            (
-                scene
-                for scene in self.scenes
-                if scene.id not in state.decisions
-                and flags.issuperset(scene.requires)
-                and flags.isdisjoint(scene.forbids)
-            ),
-            None,
-        )
+    def choose(self, text):
+        m = self.origin.memories[len(self.choices)]
+        value = text.lower().strip(" .!?")
+        match = re.match(r"^(?:(?:i choose|i pick|option|choice|number) )?(one|two|first|second|1|2)\b", value)
+        if match:
+            choice = int(match[1] in ("two", "second", "2"))
+        else:
+            choice = next((i for i, opt in enumerate(m.options) if value == opt.lower()), None)
+        if choice is None:
+            return "I missed your choice. Say one or two, or say repeat."
+        self.choices.append(choice)
+        self.reasons.append(text[:300])
+        result = m.effects[choice]
+        if not self.complete:
+            return f"{result} {self.scene()}"
+        different = [i for i, step in enumerate(self.origin.memories)
+                     if self.choices[i] != step.lived]
+        if different:
+            i = different[0]
+            step = self.origin.memories[i]
+            comparison = (f"Here's where our paths first split. Your answer was, "
+                          f"{step.options[self.choices[i]]}. Mine was, "
+                          f"{step.options[step.lived]}.")
+        else:
+            comparison = "Three times you chose exactly as I did. Were your reasons the same?"
+        return f"{result} {comparison} {self.origin.confession} {self.origin.question}"
 
-    def choose(self, state: PathState, scene: Scene, choice: Choice) -> None:
-        state.decisions[scene.id] = choice.label
-        state.flags.extend(choice.sets)
-        for trait, change in choice.effects.items():
-            state.traits[trait] = state.traits.get(trait, 0) + change
-
-    def title(self, state: PathState) -> str:
-        return self.titles[max(self.titles, key=lambda trait: state.traits.get(trait, 0))]
-
-
-def load_story(story_id: str) -> Story:
-    path = STORIES_DIR / f"{story_id}.toml"
-    try:
-        data = tomllib.loads(path.read_text(encoding="utf-8"))
-        scenes = [
-            Scene(choices=[Choice(**c) for c in scene.pop("choice")], **scene)
-            for scene in data["scene"]
-        ]
-        return Story(titles=data["titles"], scenes=scenes)
-    except (OSError, tomllib.TOMLDecodeError, KeyError, TypeError) as error:
-        raise StoryError(f"Cannot load story {path.name}: {error}") from error
+    def context(self):
+        lines = [self.origin.title, self.origin.confession]
+        for step, pick, words in zip(self.origin.memories, self.choices, self.reasons):
+            lines.append(f"{step.scene} Your own past: {step.options[step.lived]}. "
+                         f"Caller in fiction: {step.options[pick]}. {step.effects[pick]} "
+                         f"Caller utterance: {words!r}")
+        return "\n".join(lines)

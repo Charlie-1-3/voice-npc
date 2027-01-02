@@ -67,13 +67,16 @@ class CallerMemory:
         self._id = caller_id
         self.record = record
 
-    async def save(self, record: dict) -> None:
+    async def save(self, record: dict) -> bool:
         if not self._id:
-            return
+            return False
         try:
             await self._store.put(self._id, record)
-        except httpx.HTTPError as error:
-            logger.error("Memory save failed: %s", error)
+        except httpx.HTTPError:
+            logger.error("Memory save failed")
+            return False
+        self.record = record
+        return True
 
     async def forget(self) -> bool:
         if not self._id:
@@ -83,5 +86,5 @@ class CallerMemory:
         except httpx.HTTPError as error:
             logger.error("Memory delete failed: %s", error)
             return False
-        self._id = None
+        self.record = None
         return True

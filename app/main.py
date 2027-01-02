@@ -7,16 +7,11 @@ from twilio.twiml.voice_response import Connect, VoiceResponse
 from app.config import require_env
 from app.conversation import Conversation
 from app.memory import CallerStore
-from app.roster import OPENING, WELCOME_BACK, Roster
-from app.story import load_story
+from app.roster import OPENING, VOICES
 
 logger = logging.getLogger("uvicorn.error")
-app = FastAPI(title="infinite-paradox")
+app = FastAPI(title="The Choices That Made Me")
 
-roster = Roster(require_env("CHARACTERS").split(","))
-for character in roster.characters:
-    if character.story:
-        load_story(character.story)  # fail at startup, not mid-call
 public_host = os.getenv("RENDER_EXTERNAL_HOSTNAME") or require_env("PUBLIC_HOST")
 validator = RequestValidator(require_env("TWILIO_AUTH_TOKEN"))
 store = CallerStore()
@@ -38,15 +33,20 @@ async def voice(request: Request) -> Response:
     if not validator.validate(f"https://{public_host}/voice", form, signature):
         raise HTTPException(status_code=403)
 
-    memory = await store.open(form.get("From", ""))
+
     connect = Connect()
     relay_noun = connect.conversation_relay(
         url=f"wss://{public_host}/ws",
-        welcome_greeting=WELCOME_BACK if memory.record else OPENING,
-        hints=",".join(c.name for c in roster.characters),
+        welcome_greeting=OPENING,
+        dtmf_detection="true",
+        report_input_during_agent_speech="any",
+        interruptible="any",
+        tts_provider="Amazon",
+        voice="Matthew-Neural",
+        hints=",".join(c.name for c in VOICES),
     )
-    for c in roster.characters:
-        relay_noun.language(code=c.voice_language, voice=c.voice or None)
+    for c in VOICES:
+        relay_noun.language(code=c.language, tts_provider="Amazon", voice=c.actor + "-Neural")
     twiml = VoiceResponse()
     twiml.append(connect)
     return Response(str(twiml), media_type="application/xml")
@@ -68,7 +68,9 @@ async def relay(socket: WebSocket) -> None:
                 case "setup":
                     logger.info("Call started: %s", message["callSid"])
                     memory = await store.open(message.get("from", ""))
-                    conversation = Conversation(roster, socket.send_json, memory)
+                    conversation = Conversation(socket.send_json, memory)
+                case "dtmf" if conversation:
+                    await conversation.key(message["digit"])
                 case "prompt" if message["last"] and conversation:
                     await conversation.hear(message["voicePrompt"])
                 case "interrupt" if conversation:

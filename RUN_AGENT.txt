@@ -1,0 +1,70 @@
+THE CHOICES THAT MADE ME | Team setup
+
+Download or clone the GitHub repository. Extract the ZIP if needed.
+Open a terminal in the folder containing requirements.txt, app and scripts.
+Use Python 3.12 or 3.13. Install dependencies once with internet access.
+
+WINDOWS POWERSHELL
+  py -3.13 -m venv .venv
+  .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+  .\.venv\Scripts\python.exe -m uvicorn scripts.studio:app --host 127.0.0.1 --port 8000
+
+If you have Python 3.12, substitute -3.12. If py is unavailable, use python.
+
+MAC OR LINUX
+  python3 -m venv .venv
+  .venv/bin/python -m pip install -r requirements.txt
+  .venv/bin/python -m uvicorn scripts.studio:app --host 127.0.0.1 --port 8000
+
+Open http://127.0.0.1:8000 in your browser. Keep the terminal open.
+Press Ctrl+C to stop. Next time just repeat the uvicorn command.
+Keep this demo local. Do not expose the studio to the public internet.
+
+TRY A STORY WITHOUT ANY KEYS
+  Click Oathkeeper, then Live my story. Choose one of the two answers
+  three times. Listen to the choices Oathkeeper made. Try a different
+  first decision to change what comes back in the last scene.
+  Audio on uses your browser's voices. Mic takes one utterance at a time.
+  Browser speech recognition may use an online service. If Mic is greyed
+  out or permission is denied, type or use the buttons.
+  Redial resets stories. Saved rules survive redial in this tab only.
+  Refreshing or closing the tab clears the local session.
+
+ENABLE LIVE AI CONVERSATION
+  Stop the server. Create a plain text file named .env next to
+  requirements.txt if it does not already exist. Keep any existing keys.
+  Copy LLM_BASE_URL and LLM_MODEL from .env.example and add:
+  LLM_API_KEY=your_actual_provider_key
+  Use a key for the configured provider. Restart the server.
+  Typing a question now sends it to the model provider and can incur fees.
+  Never commit .env or paste keys in a team chat. No Twilio or Supabase
+  account is needed for either local mode.
+
+TERMINAL ALTERNATIVE AND TESTS
+  Run these from the repository root instead of starting the server.
+  Windows:
+    .\.venv\Scripts\python.exe -m scripts.fake_call
+    .\.venv\Scripts\python.exe -m unittest -v test_call test_stories
+  Mac or Linux:
+    .venv/bin/python -m scripts.fake_call
+    .venv/bin/python -m unittest -v test_call test_stories
+  Type /call to redial or /exit to quit the simulator.
+
+CONTROLS
+  1 Starbreaker    2 Oathkeeper     3 Dawnweaver
+  4 Stormwarden    5 Emberheart     6 Truthseer
+  Speak freely for direct conversation. Type 8 or say "story" for an origin.
+  In a story use 1 or 2, or say "two because ..." to explain yourself.
+  9 repeats the scene. 0 pauses. 8 resumes. Say "restart story" to reset.
+  After the ending, ask why the character chose differently.
+  Outside a story, 0 switches sides, 7 rehearses, * lists commands.
+  Say "end rehearsal", "save my rule" followed by a sentence,
+  "test my rule", or "forget me".
+
+TROUBLESHOOTING
+  Module not found? Check the current folder and use the same virtual
+  environment for pip and Python. Port busy? Stop the earlier server.
+  Use port 8000 because the local WebSocket checks the browser origin.
+  AI unavailable? Check the provider key, model access, quota and connection.
+  For real phone deployment later, use app.main:app and README.md instead
+  of scripts.studio:app. Never point the Twilio webhook at the studio.

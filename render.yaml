@@ -12,8 +12,7 @@ services:
         value: https://generativelanguage.googleapis.com/v1beta/openai/
       - key: LLM_MODEL
         value: gemini-3.1-flash-lite
-      - key: CHARACTERS
-        value: veyr,aruvan
+
       - key: LLM_API_KEY
         sync: false
       - key: TWILIO_AUTH_TOKEN
